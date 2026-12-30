@@ -23,6 +23,8 @@ services:
     ports:
       - "127.0.0.1:8089:3000"
     mem_limit: 1536m
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - redis
     networks:
@@ -36,6 +38,8 @@ services:
     env_file:
       - ../.env
     mem_limit: 1536m
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - redis
     networks:
