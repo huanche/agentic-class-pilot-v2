@@ -1,0 +1,22 @@
+{
+  "name": "@acp/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./http": "./src/http.ts",
+    "./sse": "./src/sse.ts",
+    "./jobs": "./src/jobs.ts",
+    "./cross-end": "./src/cross-end.ts",
+    "./courseware": "./src/courseware.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test": "node -e \"console.log('@acp/contracts: no tests yet')\""
+  },
+  "dependencies": {
+    "zod": "3.24.2"
+  }
+}
