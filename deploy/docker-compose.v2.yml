@@ -1,0 +1,46 @@
+# Agentic Class Pilot v2 测试与部署编排草稿
+# 说明：复用服务器现有 PostgreSQL (55432)、MinIO (59000)、Hojo/Kokoro 与 Caddy，
+#       仅新增 redis + web + worker 三个容器，完全不碰旧系统。
+
+name: acpv2
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "192mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 256m
+    networks:
+      - acpv2_internal
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    ports:
+      - "127.0.0.1:8089:3000"
+    mem_limit: 1536m
+    depends_on:
+      - redis
+    networks:
+      - acpv2_internal
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.worker
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    mem_limit: 1536m
+    depends_on:
+      - redis
+    networks:
+      - acpv2_internal
+
+networks:
+  acpv2_internal:
+    driver: bridge
