@@ -16,7 +16,8 @@
     "test": "node -e \"console.log('@acp/infra: no tests yet')\"",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:migrate-legacy": "tsx scripts/migrate-legacy-platform.ts"
+    "db:migrate-legacy": "tsx scripts/migrate-legacy-platform.ts",
+    "db:migrate-legacy-all": "tsx scripts/migrate-legacy-all.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.39.3",

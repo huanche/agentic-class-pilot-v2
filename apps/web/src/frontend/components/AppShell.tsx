@@ -11,6 +11,7 @@ import {
   KeyRound,
   LogOut,
   Presentation,
+  Settings,
 } from 'lucide-react';
 import type { SessionUser } from '@acp/contracts/http';
 import { apiClient } from './apiClient';
@@ -131,6 +132,14 @@ export function AppShell({ title, roleLabel, navItems, children }: AppShellProps
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <AppearanceToggle />
+            <Link
+              href="/settings"
+              className="acp-btn acp-btn-ghost acp-icon-btn"
+              title="个人设置"
+              aria-label="个人设置"
+            >
+              <Settings size={16} />
+            </Link>
             {authState === 'authed' && user ? (
               <>
                 <span style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
