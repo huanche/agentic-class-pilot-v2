@@ -2,141 +2,195 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, FileBarChart, Pause, Play, Send, Sparkles, Volume2 } from 'lucide-react';
-import { AppearanceToggle } from '@/frontend/components/AppearanceToggle';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FileText,
+  Maximize2,
+  MessageSquare,
+  Pause,
+  PenLine,
+} from 'lucide-react';
 
-const STAGES = [
-  { key: 'video', label: '观看讲解' },
-  { key: 'discussion', label: '互动讨论' },
-  { key: 'postclass', label: '总结报告' },
-] as const;
+const STEPS = [
+  { num: 1, title: '教学视频', status: '进行中', desc: '观看本课内容' },
+  { num: 2, title: '初始复述', status: '待开始', desc: '逐个回顾知识点' },
+  { num: 3, title: '加强复述', status: '待开始', desc: '补强未掌握的内容' },
+  { num: 4, title: '深入讨论', status: '待开始', desc: '应用与思考' },
+  { num: 5, title: '课堂总结', status: '待开始', desc: '查看个人学习反馈' },
+];
 
 /**
- * 学生端学练播放器（视觉还原 student_agent/frontend 的 Apple HIG 毛玻璃设计基调）
- * #f5f5f7 底色 + 蓝(#007aff)/紫(#af52de)光晕 + 连续大圆角毛玻璃面板
+ * 1:1 还原原版学生播放器视觉（纯白底色 + 玫红 #B00055 主题 + 左侧 5 步学习进度栏 + 底部操作条）
  */
 export default function StudentPlayerPage() {
-  const [stage, setStage] = useState<(typeof STAGES)[number]['key']>('video');
-  const [playing, setPlaying] = useState(false);
-  const [input, setInput] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [activeStep, setActiveStep] = useState(1);
 
   return (
-    <div className="flex h-svh flex-col bg-[#f5f5f7] text-[#1d1d1f] [background-image:radial-gradient(58%_46%_at_18%_8%,rgba(0,122,255,.13),transparent_68%),radial-gradient(52%_44%_at_86%_88%,rgba(175,82,222,.13),transparent_68%)] dark:bg-[#121216] dark:text-slate-100">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-black/[0.06] bg-white/75 px-6 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/70">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link
-            href="/student/courses"
-            className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-            aria-label="返回学生首页"
-          >
-            <ArrowLeft className="size-5" />
-          </Link>
-          <img src="/brand-mark.png" alt="AI 学习空间" className="size-8 shrink-0 object-contain" />
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold">AI 学习空间</h1>
-            <p className="text-[11px] text-[#6e6e73] dark:text-slate-400">
-              无 iframe 原生学练播放器
-            </p>
-          </div>
+    <main className="flex min-h-screen flex-col bg-[#fbfbfc] text-foreground dark:bg-[#130f13]">
+      {/* 顶栏 */}
+      <header className="flex h-14 shrink-0 items-center justify-between px-6">
+        <div className="flex items-center gap-3">
+          <h1 className="text-lg font-bold tracking-tight">课程互动播放器</h1>
         </div>
-
-        <nav className="hidden items-center gap-1 rounded-full border border-black/[0.06] bg-white/70 p-1 backdrop-blur-md sm:flex dark:border-white/10 dark:bg-slate-900/70">
-          {STAGES.map((item) => {
-            const active = stage === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setStage(item.key)}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
-                  active
-                    ? 'bg-[#007aff] text-white shadow-sm'
-                    : 'text-[#6e6e73] hover:text-[#1d1d1f] dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2.5">
-          <AppearanceToggle />
-          <Link
-            href="/student/reports/demo"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/80 px-3.5 text-xs font-medium hover:bg-white dark:border-white/10 dark:bg-slate-900"
-          >
-            <FileBarChart className="size-4 text-[#007aff]" />
-            <span>学习报告</span>
-          </Link>
-        </div>
+        <span className="rounded-full bg-[#B00055]/10 px-3 py-1 text-[11px] font-medium text-[#B00055]">
+          {STEPS.find((s) => s.num === activeStep)?.title || '教学视频'}
+        </span>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="flex min-h-0 flex-col gap-3">
-          <div className="flex min-h-[360px] flex-1 flex-col items-center justify-center rounded-[28px] border border-black/[0.06] bg-white/75 p-8 text-center shadow-[0_6px_18px_rgba(0,0,0,.05)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/70">
-            <span className="rounded-full bg-[#007aff]/10 px-3.5 py-1 text-xs font-medium text-[#007aff]">
-              {stage === 'video' ? '观看讲解' : stage === 'discussion' ? '互动讨论' : '总结反馈'}
-            </span>
-            <h2 className="mt-4 text-2xl font-semibold">互动课件学习舞台</h2>
-            <p className="mt-3 max-w-lg text-sm leading-6 text-[#6e6e73] dark:text-slate-400">
-              按旧项目 `student_agent/frontend` 的 Apple HIG 毛玻璃风格还原。接入 `course_publications` 冻结快照与 MinIO 签名直链后，在此完成观看、暂停提问与答题反馈。
-            </p>
-          </div>
+      {/* 主体：左侧进度栏 + 右侧课件舞台 */}
+      <div className="flex flex-1 gap-4 px-5 pb-5">
+        {/* 最左侧极简工具按钮 */}
+        <div className="hidden flex-col items-center pt-1 sm:flex">
+          <Link
+            href="/student/courses"
+            title="返回学生首页"
+            className="grid size-9 place-items-center rounded-xl border border-border/70 bg-card text-[#B00055] shadow-sm hover:bg-accent"
+          >
+            <FileText className="size-4" />
+          </Link>
+        </div>
 
-          <div className="flex h-14 shrink-0 items-center gap-4 rounded-[18px] border border-black/[0.06] bg-white/80 px-5 shadow-[0_1px_2px_rgba(0,0,0,.04)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
+        {/* 5 步学习进度卡片 */}
+        {sidebarOpen ? (
+          <aside className="relative flex w-48 shrink-0 flex-col justify-between self-start rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
             <button
               type="button"
-              aria-label={playing ? '暂停' : '播放'}
-              onClick={() => setPlaying((p) => !p)}
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-[#007aff] text-white transition hover:brightness-105"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="收起进度栏"
+              className="absolute -right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-sm hover:text-foreground"
             >
-              {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+              <ChevronLeft className="size-3.5" />
             </button>
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.08] dark:bg-white/15">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#007aff] to-[#af52de] transition-all duration-300"
-                style={{ width: playing ? '38%' : '14%' }}
-              />
+
+            <div>
+              <h2 className="mb-4 text-xs font-semibold">本课学习进度</h2>
+              <ol className="relative space-y-4">
+                <div className="absolute bottom-3 left-[11px] top-3 w-px bg-border" />
+                {STEPS.map((step) => {
+                  const active = activeStep === step.num;
+                  return (
+                    <li key={step.num} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setActiveStep(step.num)}
+                        className="flex w-full items-start gap-2.5 text-left"
+                      >
+                        <span
+                          className={`relative z-10 grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
+                            active
+                              ? 'bg-[#B00055] text-white'
+                              : 'border border-border bg-background text-muted-foreground'
+                          }`}
+                        >
+                          {step.num}
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          <div
+                            className={`text-xs font-medium ${
+                              active ? 'text-[#B00055]' : 'text-foreground/80'
+                            }`}
+                          >
+                            {step.title}
+                          </div>
+                          <div className="mt-0.5 text-[10px] text-muted-foreground">
+                            {active ? '进行中' : '待开始'}
+                          </div>
+                          <div
+                            className={`mt-0.5 text-[10px] ${
+                              active ? 'text-[#B00055]/80' : 'text-muted-foreground/80'
+                            }`}
+                          >
+                            {step.desc}
+                          </div>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-[#6e6e73] dark:text-slate-400">
-              <Volume2 className="size-4" />
-              <span>00:00 / 12:45</span>
+
+            <p className="mt-5 border-t border-border/60 pt-3 text-[10px] leading-4 text-muted-foreground">
+              按当前阶段学习，AI 会提示下一阶段。
+            </p>
+          </aside>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="展开进度栏"
+            className="grid size-8 shrink-0 place-items-center self-start rounded-full border border-border bg-card shadow-sm"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+        )}
+
+        {/* 右侧舞台 + 底部操作栏 */}
+        <section className="flex min-w-0 flex-1 flex-col gap-4">
+          <div className="relative flex min-h-[480px] flex-1 flex-col justify-between overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+            {/* 顶部悬浮计时条 */}
+            <div className="pointer-events-none flex justify-center pt-3">
+              <span className="rounded-full bg-slate-800/90 px-3.5 py-1 text-[11px] font-medium text-white shadow">
+                本页约 00:19
+              </span>
+            </div>
+
+            {/* 幻灯片/课件内容区 */}
+            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-8 py-6">
+              <div className="rounded-2xl border border-border/60 bg-background p-8 shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
+                <h2 className="border-b-2 border-sky-500/70 pb-3 text-2xl font-bold tracking-tight">
+                  导入：互动课件学习舞台
+                </h2>
+                <p className="mt-6 text-sm text-muted-foreground">
+                  此处为无 iframe 原生课件播放区（已 1:1 还原原版玫红主题与 5 步学习进度栏），接入冻结快照与 MinIO 签名直链后即可同步播放 PPT 与配音。
+                </p>
+                <div className="mt-6 rounded-r-md border-l-4 border-amber-500 bg-amber-50/70 p-4 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                  提示：真实课时播放与 AI 复述/讨论交互将在学生端接入 `/api/v2/student/*` 后启用。
+                </div>
+              </div>
+            </div>
+
+            {/* 底部悬浮微工具栏 */}
+            <div className="flex items-center justify-between border-t border-border/60 px-4 py-2 text-[11px] text-muted-foreground">
+              <span>1 / 1</span>
+              <div className="flex items-center gap-3">
+                <Clock className="size-3.5" />
+                <Pause className="size-3.5 text-[#B00055]" />
+                <PenLine className="size-3.5" />
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Maximize2 className="size-3.5" />
+                <MessageSquare className="size-3.5" />
+              </div>
+            </div>
+          </div>
+
+          {/* 底部主操作栏 */}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card px-6 py-4 shadow-sm">
+            <span className="text-xs text-muted-foreground">
+              视频尚未播放完，提前进入下一阶段时会再次确认。
+            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveStep((s) => (s < 5 ? s + 1 : 1))}
+                className="h-10 rounded-full bg-[#B00055] px-7 text-xs font-semibold text-white shadow-sm transition hover:bg-[#8F0046]"
+              >
+                {activeStep < 5 ? '进入下一阶段' : '返回第 1 阶段'}
+              </button>
+              <Link
+                href="/student/reports/demo"
+                className="text-xs text-muted-foreground hover:text-[#B00055]"
+              >
+                查看课堂总结
+              </Link>
             </div>
           </div>
         </section>
-
-        <aside className="flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-black/[0.06] bg-white/75 shadow-[0_6px_18px_rgba(0,0,0,.05)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/75">
-          <div className="flex items-center gap-2 border-b border-black/[0.06] px-5 py-4 text-sm font-semibold dark:border-white/10">
-            <Sparkles className="size-4 text-[#af52de]" />
-            <span>AI 学习辅导</span>
-          </div>
-
-          <div className="flex-1 space-y-3 overflow-y-auto p-4">
-            <div className="rounded-[18px] bg-white/90 p-4 text-sm leading-6 shadow-[0_1px_2px_rgba(0,0,0,.04)] dark:bg-slate-800/80">
-              你好！观看课件时随时可以提问。此处后续通过 `sseClient` 直接对接学生端 `pi-agent` 流式对话与微卡片（`QuestionGroup` / `LessonFeedback`）。
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 border-t border-black/[0.06] p-3 dark:border-white/10">
-            <input
-              type="text"
-              placeholder="输入你的问题…（待学生端接入）"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              className="h-10 flex-1 rounded-full border border-black/[0.08] bg-white px-4 text-sm outline-none focus:border-[#007aff] dark:border-white/10 dark:bg-slate-800"
-            />
-            <button
-              type="button"
-              disabled
-              aria-label="发送"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-[#007aff] text-white opacity-60"
-            >
-              <Send className="size-4" />
-            </button>
-          </div>
-        </aside>
       </div>
-    </div>
+    </main>
   );
 }

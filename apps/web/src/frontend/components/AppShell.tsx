@@ -5,29 +5,40 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  BookOpenCheck,
+  BookOpen,
+  ChevronsUpDown,
+  ExternalLink,
   GraduationCap,
   Home,
   KeyRound,
   LogOut,
+  PanelLeft,
   Presentation,
   Settings,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { SessionUser } from '@acp/contracts/http';
 import { apiClient } from './apiClient';
 import { AppearanceToggle } from './AppearanceToggle';
 
-export type NavIconKey = 'home' | 'course-space' | 'classes' | 'my-courses' | 'join';
+export type NavIconKey =
+  | 'home'
+  | 'course-space'
+  | 'classes'
+  | 'my-courses'
+  | 'join'
+  | 'settings';
 
 export interface AppShellNavItem {
   label: string;
   href: string;
   icon?: NavIconKey;
+  badge?: string;
 }
 
 export interface AppShellProps {
-  title: string;
-  roleLabel: string;
+  title?: string;
+  roleLabel?: string;
   navItems: AppShellNavItem[];
   children: ReactNode;
 }
@@ -35,27 +46,34 @@ export interface AppShellProps {
 function NavIcon({ icon }: { icon?: NavIconKey }) {
   switch (icon) {
     case 'course-space':
-      return <BookOpenCheck size={17} />;
+      return <BookOpen className="size-4 shrink-0" />;
     case 'classes':
-      return <Presentation size={17} />;
+      return <Presentation className="size-4 shrink-0" />;
     case 'my-courses':
-      return <GraduationCap size={17} />;
+      return <GraduationCap className="size-4 shrink-0" />;
     case 'join':
-      return <KeyRound size={17} />;
+      return <KeyRound className="size-4 shrink-0" />;
+    case 'settings':
+      return <SlidersHorizontal className="size-4 shrink-0" />;
     case 'home':
     default:
-      return <Home size={17} />;
+      return <Home className="size-4 shrink-0" />;
   }
 }
 
 /**
- * 公共前端外壳（侧栏 + 顶栏 + Lucide 图标 + 暗色模式切换）
+ * 1:1 还原原版 platform/frontend 的侧栏布局：
+ * - 顶部品牌 Logo（AI 教育平台 / Agentic Class Pilot）
+ * - 导航列表（含「模型配置」入口及可选右侧角标）
+ * - 底部 Appearance 切换 + 用户头像菜单（含个人设置、退出登录）
+ * - 右侧极简顶栏（仅侧栏折叠图标）
  */
-export function AppShell({ title, roleLabel, navItems, children }: AppShellProps) {
+export function AppShell({ navItems, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<SessionUser | null>(null);
-  const [authState, setAuthState] = useState<'loading' | 'authed' | 'guest'>('loading');
+  const [collapsed, setCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
@@ -67,11 +85,9 @@ export function AppShell({ title, roleLabel, navItems, children }: AppShellProps
       .then((res) => {
         if (!active) return;
         setUser(res.user);
-        setAuthState('authed');
       })
       .catch(() => {
-        if (!active) return;
-        setAuthState('guest');
+        // 未登录预览时不强踢
       });
     return () => {
       active = false;
@@ -85,90 +101,155 @@ export function AppShell({ title, roleLabel, navItems, children }: AppShellProps
         redirectOnUnauthorized: false,
       });
     } catch {
-      // 忽略本地未连库时的登出错误
+      // 忽略登出错误
     } finally {
       router.push('/login');
     }
   };
 
+  const displayName = user?.fullName || user?.email?.split('@')[0] || '未登录';
+  const displayEmail = user?.email || '点击登录或配置';
+  const initial = (displayName.trim()[0] || 'U').toUpperCase();
+
   return (
-    <div className="acp-app">
-      <aside className="acp-sidebar">
-        <div className="acp-sidebar-brand">
-          <Link href="/" className="acp-logo">
-            <span className="acp-logo-mark">
-              <img src="/brand-mark.png" alt="AI 教育平台" />
-            </span>
-            <span>
-              <span className="acp-logo-title">AI 教育平台</span>
-              <span className="acp-logo-sub">Agentic Class Pilot</span>
-            </span>
+    <div className="flex min-h-svh bg-background text-foreground">
+      <aside
+        className={`flex shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ${
+          collapsed ? 'w-16' : 'w-60'
+        }`}
+      >
+        <div className="flex h-16 items-center gap-2.5 px-3.5">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/brand-mark.png"
+              alt="AI 教育平台"
+              className="size-8 shrink-0 rounded-md object-contain"
+            />
+            {!collapsed && (
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-sm font-semibold text-foreground">AI 教育平台</div>
+                <div className="truncate text-[11px] text-muted-foreground">
+                  Agentic Class Pilot
+                </div>
+              </div>
+            )}
           </Link>
         </div>
 
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+        <nav className="flex flex-1 flex-col gap-1 px-2.5 py-2">
           {navItems.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={active ? 'acp-nav-item acp-nav-item-active' : 'acp-nav-item'}
+                title={item.label}
+                className={`flex h-9 items-center justify-between gap-2 rounded-md px-2.5 text-[13px] transition-colors ${
+                  active
+                    ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+                    : 'text-foreground/80 hover:bg-sidebar-accent/70 hover:text-foreground'
+                }`}
               >
-                <NavIcon icon={item.icon} />
-                <span>{item.label}</span>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <NavIcon icon={item.icon} />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </span>
+                {!collapsed && item.badge && (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-[#B00055]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#B00055]">
+                    {item.badge}
+                    <ExternalLink className="size-2.5" />
+                  </span>
+                )}
               </Link>
             );
           })}
+          <Link
+            href="/settings"
+            title="模型配置"
+            className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
+              pathname === '/settings'
+                ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+                : 'text-foreground/80 hover:bg-sidebar-accent/70 hover:text-foreground'
+            }`}
+          >
+            <SlidersHorizontal className="size-4 shrink-0" />
+            {!collapsed && <span className="truncate">模型配置</span>}
+          </Link>
         </nav>
-      </aside>
 
-      <div className="acp-main-col">
-        <header className="acp-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <strong style={{ fontSize: '0.98rem' }}>{title}</strong>
-            <span className="acp-role-badge">{roleLabel}</span>
+        <div className="space-y-2 border-t border-sidebar-border p-2.5">
+          <div className={`flex items-center ${collapsed ? 'justify-center' : 'px-1'}`}>
+            <AppearanceToggle />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <AppearanceToggle />
-            <Link
-              href="/settings"
-              className="acp-btn acp-btn-ghost acp-icon-btn"
-              title="个人设置"
-              aria-label="个人设置"
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              className="flex w-full items-center gap-2.5 rounded-md p-1.5 text-left transition-colors hover:bg-sidebar-accent"
             >
-              <Settings size={16} />
-            </Link>
-            {authState === 'authed' && user ? (
-              <>
-                <span style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
-                  {user.fullName || user.email}
-                </span>
-                <button
-                  type="button"
-                  className="acp-btn acp-btn-ghost"
-                  style={{ height: 34, padding: '0 0.75rem', fontSize: '0.85rem' }}
-                  disabled={loggingOut}
-                  onClick={handleLogout}
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold text-foreground">
+                {initial}
+              </span>
+              {!collapsed && (
+                <>
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <div className="truncate text-xs font-medium text-foreground">{displayName}</div>
+                    <div className="truncate text-[11px] text-muted-foreground">{displayEmail}</div>
+                  </div>
+                  <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+                </>
+              )}
+            </button>
+
+            {menuOpen && (
+              <div className="absolute bottom-full left-0 z-40 mb-1.5 w-48 rounded-lg border border-border bg-popover p-1 shadow-lg">
+                <Link
+                  href="/settings"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs hover:bg-accent"
                 >
-                  <LogOut size={14} />
-                  <span>{loggingOut ? '退出中…' : '退出登录'}</span>
-                </button>
-              </>
-            ) : (
-              <Link
-                href="/login"
-                className="acp-btn acp-btn-ghost"
-                style={{ height: 34, padding: '0 0.75rem', fontSize: '0.85rem' }}
-              >
-                {authState === 'loading' ? '检测中…' : '未登录 · 去登录'}
-              </Link>
+                  <Settings className="size-3.5" />
+                  个人设置 / 模型配置
+                </Link>
+                {user ? (
+                  <button
+                    type="button"
+                    disabled={loggingOut}
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-destructive hover:bg-accent"
+                  >
+                    <LogOut className="size-3.5" />
+                    {loggingOut ? '退出中…' : '退出登录'}
+                  </button>
+                ) : (
+                  <Link
+                    href="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[#B00055] hover:bg-accent"
+                  >
+                    去登录
+                  </Link>
+                )}
+              </div>
             )}
           </div>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-12 shrink-0 items-center px-4">
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label="折叠侧栏"
+            className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <PanelLeft className="size-4" />
+          </button>
         </header>
 
-        <main className="acp-content">{children}</main>
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 pb-10 pt-2">{children}</main>
       </div>
     </div>
   );
