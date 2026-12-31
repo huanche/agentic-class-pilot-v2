@@ -48,5 +48,24 @@ jobs:
             git reset --hard origin/main
             sudo docker compose -f deploy/docker-compose.v2.yml up -d --build
             sudo docker compose -f deploy/docker-compose.v2.yml ps
-            curl -sf http://127.0.0.1:8089/ >/dev/null
+
+            # 等待 Next.js 启动完成再探活（最多等待 60 秒）
+            READY=0
+            for i in $(seq 1 30); do
+              if curl -sf http://127.0.0.1:8089/ >/dev/null 2>&1; then
+                READY=1
+                echo "Health check passed on attempt ${i}."
+                break
+              fi
+              sleep 2
+            done
+
+            if [ "$READY" -ne 1 ]; then
+              echo "Health check failed after 60s. Dumping recent logs:"
+              sudo docker compose -f deploy/docker-compose.v2.yml logs --tail=50 web worker
+              exit 1
+            fi
+
+            # 只清理本次构建替换下来的悬空无标签镜像，避免占满服务器磁盘（不动任何其他镜像或容器）
+            sudo docker image prune -f >/dev/null 2>&1 || true
             echo "acpv2 deploy succeeded."
