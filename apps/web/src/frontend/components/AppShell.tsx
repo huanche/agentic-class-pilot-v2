@@ -4,12 +4,24 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import {
+  BookOpenCheck,
+  GraduationCap,
+  Home,
+  KeyRound,
+  LogOut,
+  Presentation,
+} from 'lucide-react';
 import type { SessionUser } from '@acp/contracts/http';
 import { apiClient } from './apiClient';
+import { AppearanceToggle } from './AppearanceToggle';
+
+export type NavIconKey = 'home' | 'course-space' | 'classes' | 'my-courses' | 'join';
 
 export interface AppShellNavItem {
   label: string;
   href: string;
+  icon?: NavIconKey;
 }
 
 export interface AppShellProps {
@@ -19,9 +31,24 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+function NavIcon({ icon }: { icon?: NavIconKey }) {
+  switch (icon) {
+    case 'course-space':
+      return <BookOpenCheck size={17} />;
+    case 'classes':
+      return <Presentation size={17} />;
+    case 'my-courses':
+      return <GraduationCap size={17} />;
+    case 'join':
+      return <KeyRound size={17} />;
+    case 'home':
+    default:
+      return <Home size={17} />;
+  }
+}
+
 /**
- * 公共前端外壳（侧栏 + 顶栏，酒红 #B00055 主题对齐旧项目）
- * 本地未连数据库/未登录时只提示“去登录”，不强制踢走，方便直接预览界面布局。
+ * 公共前端外壳（侧栏 + 顶栏 + Lucide 图标 + 暗色模式切换）
  */
 export function AppShell({ title, roleLabel, navItems, children }: AppShellProps) {
   const router = useRouter();
@@ -87,7 +114,8 @@ export function AppShell({ title, roleLabel, navItems, children }: AppShellProps
                 href={item.href}
                 className={active ? 'acp-nav-item acp-nav-item-active' : 'acp-nav-item'}
               >
-                {item.label}
+                <NavIcon icon={item.icon} />
+                <span>{item.label}</span>
               </Link>
             );
           })}
@@ -101,7 +129,8 @@ export function AppShell({ title, roleLabel, navItems, children }: AppShellProps
             <span className="acp-role-badge">{roleLabel}</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <AppearanceToggle />
             {authState === 'authed' && user ? (
               <>
                 <span style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
@@ -114,7 +143,8 @@ export function AppShell({ title, roleLabel, navItems, children }: AppShellProps
                   disabled={loggingOut}
                   onClick={handleLogout}
                 >
-                  {loggingOut ? '退出中…' : '退出登录'}
+                  <LogOut size={14} />
+                  <span>{loggingOut ? '退出中…' : '退出登录'}</span>
                 </button>
               </>
             ) : (

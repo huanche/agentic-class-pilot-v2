@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { AppShell } from '@/frontend/components/AppShell';
+import { KeyRound } from 'lucide-react';
+import { AppShell, type AppShellNavItem } from '@/frontend/components/AppShell';
 
-const STUDENT_NAV = [
-  { label: '学生首页', href: '/student/courses' },
-  { label: '我的课程', href: '/student/my-courses' },
-  { label: '加入课程', href: '/student/join' },
+const STUDENT_NAV: AppShellNavItem[] = [
+  { label: '学生首页', href: '/student/courses', icon: 'home' },
+  { label: '我的课程', href: '/student/my-courses', icon: 'my-courses' },
+  { label: '加入课程', href: '/student/join', icon: 'join' },
 ];
 
 export default function StudentHomePage() {
@@ -17,7 +18,8 @@ export default function StudentHomePage() {
           <p className="acp-page-desc">查看你的课程并开始学习。</p>
           <div style={{ marginTop: '1rem' }}>
             <Link href="/student/join" className="acp-btn acp-btn-primary">
-              使用选课码加入课程
+              <KeyRound size={16} />
+              <span>使用选课码加入课程</span>
             </Link>
           </div>
         </div>

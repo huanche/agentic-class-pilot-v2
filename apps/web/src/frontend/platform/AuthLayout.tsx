@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AppearanceToggle } from '@/frontend/components/AppearanceToggle';
 import { Logo } from './Logo';
 
 export interface AuthLayoutProps {
@@ -6,7 +7,7 @@ export interface AuthLayoutProps {
 }
 
 /**
- * 登录 / 注册 / 找回密码双栏布局（1:1 还原旧项目 AuthLayout.tsx）
+ * 登录 / 注册 / 找回密码双栏布局（1:1 还原旧项目 AuthLayout.tsx，含暗色模式开关）
  */
 export function AuthLayout({ children }: AuthLayoutProps) {
   const year = new Date().getFullYear();
@@ -30,8 +31,11 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
 
         <div className="auth-form-panel">
-          <div className="auth-mobile-logo">
-            <Logo asLink={false} />
+          <div className="auth-topbar">
+            <div className="auth-mobile-logo">
+              <Logo asLink={false} />
+            </div>
+            <AppearanceToggle />
           </div>
           <div className="auth-form-center">
             <div className="auth-form-inner">{children}</div>

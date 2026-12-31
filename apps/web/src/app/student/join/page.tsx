@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { AppShell } from '@/frontend/components/AppShell';
+import { AppShell, type AppShellNavItem } from '@/frontend/components/AppShell';
 
-const STUDENT_NAV = [
-  { label: '学生首页', href: '/student/courses' },
-  { label: '我的课程', href: '/student/my-courses' },
-  { label: '加入课程', href: '/student/join' },
+const STUDENT_NAV: AppShellNavItem[] = [
+  { label: '学生首页', href: '/student/courses', icon: 'home' },
+  { label: '我的课程', href: '/student/my-courses', icon: 'my-courses' },
+  { label: '加入课程', href: '/student/join', icon: 'join' },
 ];
 
 export default function StudentJoinCoursePage() {

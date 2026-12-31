@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { AppShell } from '@/frontend/components/AppShell';
+import { AppShell, type AppShellNavItem } from '@/frontend/components/AppShell';
 
-const TEACHER_NAV = [
-  { label: '产品首页', href: '/teacher/courses' },
-  { label: '课程建设', href: '/teacher/course-space' },
-  { label: '授课管理', href: '/teacher/classes' },
+const TEACHER_NAV: AppShellNavItem[] = [
+  { label: '产品首页', href: '/teacher/courses', icon: 'home' },
+  { label: '课程建设', href: '/teacher/course-space', icon: 'course-space' },
+  { label: '授课管理', href: '/teacher/classes', icon: 'classes' },
 ];
 
 export default function TeacherCourseSpacePage() {
