@@ -2,15 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Plus, Sparkles, Users } from 'lucide-react';
-import { AppShell, type AppShellNavItem } from '@/frontend/components/AppShell';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, FolderPlus, Layers3, Plus, Users } from 'lucide-react';
+import { AppearanceToggle } from '@/frontend/components/AppearanceToggle';
 import { apiClient } from '@/frontend/components/apiClient';
-
-const TEACHER_NAV: AppShellNavItem[] = [
-  { label: '产品首页', href: '/teacher/courses', icon: 'home' },
-  { label: '课程建设', href: '/teacher/course-space', icon: 'course-space' },
-  { label: '授课管理', href: '/teacher/classes', icon: 'classes' },
-];
 
 interface TeachingCourse {
   id: string;
@@ -19,11 +14,18 @@ interface TeachingCourse {
   enrollCode: string | null;
   status: string;
   enrolledCount: number;
+  createdAt: string;
 }
 
+/**
+ * 原版迁移自 teacher_agent/components/course-space/course-center.tsx
+ * 视觉布局 100% 保持原样；数据接入 /api/v2/platform/courses/teaching
+ */
 export default function TeacherCourseSpacePage() {
+  const router = useRouter();
   const [courses, setCourses] = useState<TeachingCourse[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'guest'>('loading');
+  const [title, setTitle] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -32,13 +34,13 @@ export default function TeacherCourseSpacePage() {
         redirectOnUnauthorized: false,
       })
       .then((res) => {
-        if (!active) return;
-        setCourses(res.items);
-        setState('ready');
+        if (active) setCourses(res.items);
       })
       .catch(() => {
-        if (!active) return;
-        setState('guest');
+        // 未登录预览时不强踢
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -46,83 +48,121 @@ export default function TeacherCourseSpacePage() {
   }, []);
 
   return (
-    <AppShell title="课程建设" roleLabel="教师端" navItems={TEACHER_NAV}>
-      <div className="acp-section-gap">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap' }}>
+    <main className="min-h-screen bg-[radial-gradient(circle_at_22%_5%,rgba(59,130,246,0.12),transparent_30%),radial-gradient(circle_at_80%_90%,rgba(176,0,85,0.10),transparent_34%),#f7f9fc] text-slate-900 dark:bg-[#130f13] dark:text-slate-100">
+      <header className="flex items-center justify-between border-b border-white/80 bg-white/75 px-7 py-4 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/60">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            className="grid size-9 place-items-center rounded-full hover:bg-slate-100 dark:hover:bg-white/10"
+            aria-label="返回管理平台"
+            onClick={() => router.push('/teacher/courses')}
+          >
+            <ArrowLeft className="size-5" />
+          </button>
+          <img src="/brand-mark.png" alt="MENTRA" className="size-10 object-contain" />
           <div>
-            <p className="acp-page-eyebrow">教师工作空间</p>
-            <h1 className="acp-page-title">课程建设</h1>
-            <p className="acp-page-desc">
-              {state === 'ready'
-                ? `共 ${courses.length} 门课程（数据来自平台公共域 /api/v2/platform/courses/teaching）。`
-                : '新建课程、生成 8 位选课码、上传教材与编辑互动课件。'}
+            <h1 className="text-xl font-semibold">课程中心</h1>
+            <p className="text-xs text-muted-foreground">管理完整课程体系与教师智能体工作区</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <AppearanceToggle />
+          <div className="rounded-full border bg-white px-4 py-2 text-xs text-muted-foreground dark:border-white/10 dark:bg-slate-900">
+            教师课程 · {courses.length} 门课程
+          </div>
+        </div>
+      </header>
+
+      <section className="mx-auto max-w-[1440px] px-7 py-8">
+        <div className="mb-6 flex items-end justify-between">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight">我的课程</h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              新课程按三步引导完成准备，已建课程直接进入工作区。
             </p>
           </div>
-          <button type="button" className="acp-btn acp-btn-primary" disabled>
-            <Plus size={16} />
-            <span>新建课程（待教师端接入）</span>
-          </button>
         </div>
 
-        <div className="acp-portal-grid">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {courses.map((course) => (
-            <div key={course.id} className="acp-card acp-section-gap">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                <span className="acp-role-badge">选课码：{course.enrollCode ?? '未设置'}</span>
-                <span style={{ fontSize: '0.82rem', color: 'var(--muted-foreground)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Users size={14} />
+            <article
+              key={course.id}
+              className="group relative flex min-h-56 flex-col justify-between overflow-hidden rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#B00055]/30 hover:shadow-lg dark:border-white/10 dark:bg-slate-900/80"
+            >
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#B00055] via-pink-400 to-blue-400" />
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="grid size-10 place-items-center rounded-xl bg-[#B00055]/10 text-[#B00055]">
+                    <Layers3 className="size-5" />
+                  </span>
+                  <span className="rounded-full border bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
+                    选课码 {course.enrollCode ?? '—'}
+                  </span>
+                </div>
+                <h3 className="mt-4 truncate text-lg font-semibold group-hover:text-[#B00055]">
+                  {course.title}
+                </h3>
+                <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                  {course.description || '点击进入工作区管理课程目录、教材与互动课件。'}
+                </p>
+              </div>
+              <div className="mt-5 flex items-center justify-between border-t pt-3.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <Users className="size-3.5" />
                   {course.enrolledCount} 名学生
                 </span>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/teacher/player/${course.id}`}
+                    className="font-medium text-slate-600 hover:text-[#B00055] dark:text-slate-300"
+                  >
+                    播放器
+                  </Link>
+                  <Link
+                    href={`/teacher/course-space/${course.id}`}
+                    className="font-semibold text-[#B00055] hover:underline"
+                  >
+                    进入工作区 →
+                  </Link>
+                </div>
               </div>
-              <div>
-                <h2 style={{ fontSize: '1.15rem', fontWeight: 600 }}>{course.title}</h2>
-                <p className="acp-page-desc" style={{ fontSize: '0.875rem' }}>
-                  {course.description || '暂无课程简介'}
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <Link href={`/teacher/course-space/${course.id}`} className="acp-btn acp-btn-primary">
-                  <Sparkles size={15} />
-                  <span>进入工作台</span>
-                  <ArrowRight size={15} />
-                </Link>
-                <Link href={`/teacher/player/${course.id}`} className="acp-btn acp-btn-ghost">
-                  课件播放器
-                </Link>
-              </div>
-            </div>
+            </article>
           ))}
 
-          {courses.length === 0 && (
-            <div className="acp-card acp-section-gap">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="acp-role-badge">示例骨架课程</span>
-                <span style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)' }}>
-                  {state === 'loading' ? '加载中…' : state === 'guest' ? '未登录预览' : '暂无课程'}
-                </span>
-              </div>
-              <div>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 600 }}>课程工作台预览</h2>
-                <p className="acp-page-desc" style={{ fontSize: '0.875rem' }}>
-                  {state === 'ready'
-                    ? '当前账号名下暂无课程；数据迁移完成或创建课程后会在此自动显示。'
-                    : '点击进入可预览完整的「目录树 / 教材 / 备课文档 / 课件」四栏工作台与独立播放器界面。'}
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <Link href="/teacher/course-space/demo" className="acp-btn acp-btn-primary">
-                  <Sparkles size={15} />
-                  <span>进入课程工作台</span>
-                  <ArrowRight size={15} />
-                </Link>
-                <Link href="/teacher/player/demo" className="acp-btn acp-btn-ghost">
-                  打开课件播放器预览
-                </Link>
-              </div>
+          <div className="flex min-h-56 flex-col justify-between rounded-2xl border border-dashed border-[#B00055]/35 bg-white/75 p-5 shadow-sm dark:bg-slate-900/50">
+            <div>
+              <span className="grid size-10 place-items-center rounded-xl bg-[#B00055]/10 text-[#B00055]">
+                <FolderPlus className="size-5" />
+              </span>
+              <h3 className="mt-4 text-lg font-semibold">新建课程</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                输入课程名称（新建接口待教师端同学接入 `/api/v2/teacher/courses`）
+              </p>
             </div>
-          )}
+            <div className="mt-4 space-y-2.5">
+              <input
+                type="text"
+                placeholder="例如：计算机网络基础"
+                className="acp-input"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              <button
+                type="button"
+                disabled
+                className="acp-btn acp-btn-primary w-full"
+              >
+                <Plus className="size-4" />
+                <span>创建课程（待接接口）</span>
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </AppShell>
+
+        {loading && (
+          <p className="mt-6 text-center text-sm text-muted-foreground">正在读取课程列表…</p>
+        )}
+      </section>
+    </main>
   );
 }

@@ -1,89 +1,160 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { BarChart3, Upload, Users } from 'lucide-react';
-import { AppShell, type AppShellNavItem } from '@/frontend/components/AppShell';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, BookOpenCheck, ChevronRight, GraduationCap, Users } from 'lucide-react';
+import { AppearanceToggle } from '@/frontend/components/AppearanceToggle';
+import { apiClient } from '@/frontend/components/apiClient';
 
-const TEACHER_NAV: AppShellNavItem[] = [
-  { label: '产品首页', href: '/teacher/courses', icon: 'home' },
-  { label: '课程建设', href: '/teacher/course-space', icon: 'course-space' },
-  { label: '授课管理', href: '/teacher/classes', icon: 'classes' },
-];
+interface ClassCourse {
+  id: string;
+  title: string;
+  description: string | null;
+  enrollCode: string | null;
+  enrolledCount: number;
+}
 
-type TabKey = 'roster' | 'analytics';
+/**
+ * 原版迁移自 teacher_agent/app/classes/page.tsx
+ * 视觉布局 100% 保持原样；数据接入 /api/v2/platform/courses/teaching
+ */
+export default function ClassesPage() {
+  const router = useRouter();
+  const [courses, setCourses] = useState<ClassCourse[]>([]);
+  const [loading, setLoading] = useState(true);
 
-export default function TeacherClassesPage() {
-  const [tab, setTab] = useState<TabKey>('roster');
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get<{ items: ClassCourse[] }>('/api/v2/platform/courses/teaching', {
+        redirectOnUnauthorized: false,
+      })
+      .then((res) => {
+        if (active) setCourses(res.items);
+      })
+      .catch(() => {
+        // 未登录预览时不强踢
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
-    <AppShell title="授课管理" roleLabel="教师端" navItems={TEACHER_NAV}>
-      <div className="acp-section-gap">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap' }}>
-          <div>
-            <p style={{ color: '#1d4ed8', fontSize: '0.875rem', fontWeight: 500 }}>教师工作空间</p>
-            <h1 className="acp-page-title">授课管理</h1>
-            <p className="acp-page-desc">管理班级花名册与 PDF 名单导入，只读查看全班掌握度与单生学习报告。</p>
-          </div>
-          <div style={{ display: 'flex', gap: '0.6rem' }}>
-            <button type="button" className="acp-btn acp-btn-blue" disabled>
-              <Upload size={15} />
-              <span>导入 PDF 花名册（待接接口）</span>
+    <main className="min-h-screen bg-[radial-gradient(circle_at_20%_5%,rgba(176,0,85,.1),transparent_30%),#f8fafc] text-slate-900 dark:bg-[#130f13] dark:text-slate-100">
+      <header className="border-b border-white/70 bg-white/80 px-6 py-4 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/60">
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className="grid size-9 place-items-center rounded-full hover:bg-slate-100 dark:hover:bg-white/10"
+              aria-label="返回管理平台"
+              onClick={() => router.push('/teacher/courses')}
+            >
+              <ArrowLeft className="size-5" />
             </button>
-            <Link href="/teacher/courses" className="acp-btn acp-btn-ghost">
-              返回产品首页
-            </Link>
+            <img src="/brand-mark.png" alt="MENTRA" className="h-9 w-auto" />
+            <div>
+              <h1 className="text-xl font-semibold">授课 Class</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">显示课程通道已经发布的课程</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <AppearanceToggle />
+            <button
+              type="button"
+              className="acp-btn acp-btn-ghost"
+              onClick={() => router.push('/teacher/course-space')}
+            >
+              进入课程通道
+            </button>
           </div>
         </div>
+      </header>
 
-        <div className="acp-tabs">
-          <button
-            type="button"
-            className={tab === 'roster' ? 'acp-tab acp-tab-active' : 'acp-tab'}
-            onClick={() => setTab('roster')}
-          >
-            <Users size={15} style={{ display: 'inline', marginRight: 6, verticalAlign: -2 }} />
-            班级花名册
-          </button>
-          <button
-            type="button"
-            className={tab === 'analytics' ? 'acp-tab acp-tab-active' : 'acp-tab'}
-            onClick={() => setTab('analytics')}
-          >
-            <BarChart3 size={15} style={{ display: 'inline', marginRight: 6, verticalAlign: -2 }} />
-            全班学情统计
-          </button>
+      <section className="mx-auto max-w-7xl px-6 py-10">
+        <div className="mb-7">
+          <p className="text-sm font-medium text-[#B00055]">CURRENT CLASSES</p>
+          <h2 className="mt-2 text-3xl font-semibold">教师当前正在授课的课程</h2>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            发布课程后自动进入这里；课程资料仍由教师逐项激活。
+          </p>
         </div>
 
-        {tab === 'roster' && (
-          <div className="acp-table-wrap">
-            <table className="acp-table">
-              <thead>
-                <tr>
-                  <th>学号</th>
-                  <th>姓名</th>
-                  <th>专业 / 年级</th>
-                  <th>账号绑定状态</th>
-                  <th>版本</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td colSpan={5} style={{ textAlign: 'center', color: 'var(--muted-foreground)', padding: '2rem' }}>
-                    暂无花名册数据（对应 `education.course_roster`，支持乐观锁 `version` 防多人覆盖）
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+        {loading ? (
+          <div className="rounded-3xl border bg-white p-12 text-center text-sm text-slate-400 dark:border-white/10 dark:bg-slate-900">
+            正在读取班级课程…
+          </div>
+        ) : courses.length === 0 ? (
+          <div className="rounded-3xl border border-dashed bg-white/80 p-14 text-center dark:border-white/10 dark:bg-slate-900/60">
+            <BookOpenCheck className="mx-auto size-12 text-slate-300" />
+            <h3 className="mt-4 text-lg font-semibold">还没有正在授课的课程</h3>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              请先在课程通道完成审核并发布课程。
+            </p>
+            <button
+              type="button"
+              className="mt-6 inline-flex h-10 items-center rounded-md bg-[#B00055] px-4 text-sm font-medium text-white hover:bg-[#8F0046]"
+              onClick={() => router.push('/teacher/course-space')}
+            >
+              前往课程通道
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {courses.map((course) => (
+              <button
+                key={course.id}
+                type="button"
+                onClick={() => router.push(`/teacher/course-space/${course.id}`)}
+                className="group overflow-hidden rounded-3xl border border-white bg-white text-left shadow-[0_18px_55px_-38px_rgba(15,23,42,.55)] transition hover:-translate-y-1 hover:border-[#B00055]/25 hover:shadow-[0_24px_65px_-38px_rgba(176,0,85,.38)] dark:border-white/10 dark:bg-slate-900"
+              >
+                <div className="h-2 bg-gradient-to-r from-[#B00055] via-pink-400 to-blue-400" />
+                <div className="p-6">
+                  <div className="flex items-start justify-between">
+                    <span className="grid size-11 place-items-center rounded-2xl bg-[#B00055]/8 text-[#B00055]">
+                      <GraduationCap className="size-6" />
+                    </span>
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700">
+                      授课中
+                    </span>
+                  </div>
+                  <h3 className="mt-5 truncate text-xl font-semibold group-hover:text-[#B00055]">
+                    {course.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-slate-500 dark:text-slate-400">
+                    {course.description || `选课码：${course.enrollCode ?? '—'}`}
+                  </p>
+                  <div className="mt-6 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-slate-50 py-3 dark:bg-slate-800">
+                      <b>—</b>
+                      <p className="text-[10px] text-slate-400">模块</p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 py-3 dark:bg-slate-800">
+                      <b>—</b>
+                      <p className="text-[10px] text-slate-400">课时</p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 py-3 dark:bg-slate-800">
+                      <b>{course.enrolledCount}</b>
+                      <p className="text-[10px] text-slate-400">学生</p>
+                    </div>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between border-t pt-4 text-sm dark:border-white/10">
+                    <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                      <Users className="size-4" />
+                      进入班级管理
+                    </span>
+                    <ChevronRight className="size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-[#B00055]" />
+                  </div>
+                </div>
+              </button>
+            ))}
           </div>
         )}
-
-        {tab === 'analytics' && (
-          <div className="acp-card-dashed">
-            学情看板骨架：后续直接调用学生端跨端只读契约 `getClassLearningSummary` / `getStudentSessionDetail` 渲染掌握度热力图与单生双报告。
-          </div>
-        )}
-      </div>
-    </AppShell>
+      </section>
+    </main>
   );
 }
