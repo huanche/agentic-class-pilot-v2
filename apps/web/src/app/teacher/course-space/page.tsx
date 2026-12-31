@@ -8,7 +8,6 @@ import {
   ArrowRight,
   FolderPlus,
   Layers3,
-  Settings,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -67,13 +66,6 @@ export default function TeacherCourseSpacePage() {
           </div>
         </div>
         <div className="flex items-center gap-2.5">
-          <Link
-            href="/settings"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs text-foreground hover:bg-accent"
-          >
-            <Settings className="size-3.5" />
-            <span>设置</span>
-          </Link>
           <div className="rounded-full border border-border bg-background px-3.5 py-1.5 text-xs text-muted-foreground">
             教师 · {courses.length} 门课程
           </div>

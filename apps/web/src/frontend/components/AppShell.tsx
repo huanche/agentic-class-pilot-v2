@@ -14,8 +14,6 @@ import {
   LogOut,
   PanelLeft,
   Presentation,
-  Settings,
-  SlidersHorizontal,
 } from 'lucide-react';
 import type { SessionUser } from '@acp/contracts/http';
 import { apiClient } from './apiClient';
@@ -26,8 +24,7 @@ export type NavIconKey =
   | 'course-space'
   | 'classes'
   | 'my-courses'
-  | 'join'
-  | 'settings';
+  | 'join';
 
 export interface AppShellNavItem {
   label: string;
@@ -53,8 +50,6 @@ function NavIcon({ icon }: { icon?: NavIconKey }) {
       return <GraduationCap className="size-4 shrink-0" />;
     case 'join':
       return <KeyRound className="size-4 shrink-0" />;
-    case 'settings':
-      return <SlidersHorizontal className="size-4 shrink-0" />;
     case 'home':
     default:
       return <Home className="size-4 shrink-0" />;
@@ -163,18 +158,6 @@ export function AppShell({ navItems, children }: AppShellProps) {
               </Link>
             );
           })}
-          <Link
-            href="/settings"
-            title="模型配置"
-            className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
-              pathname === '/settings'
-                ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
-                : 'text-foreground/80 hover:bg-sidebar-accent/70 hover:text-foreground'
-            }`}
-          >
-            <SlidersHorizontal className="size-4 shrink-0" />
-            {!collapsed && <span className="truncate">模型配置</span>}
-          </Link>
         </nav>
 
         <div className="space-y-2 border-t border-sidebar-border p-2.5">
@@ -204,14 +187,6 @@ export function AppShell({ navItems, children }: AppShellProps) {
 
             {menuOpen && (
               <div className="absolute bottom-full left-0 z-40 mb-1.5 w-48 rounded-lg border border-border bg-popover p-1 shadow-lg">
-                <Link
-                  href="/settings"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs hover:bg-accent"
-                >
-                  <Settings className="size-3.5" />
-                  个人设置 / 模型配置
-                </Link>
                 {user ? (
                   <button
                     type="button"

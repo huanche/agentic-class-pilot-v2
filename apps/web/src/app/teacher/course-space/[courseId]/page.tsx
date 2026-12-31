@@ -15,7 +15,6 @@ import {
   MoreHorizontal,
   Plus,
   Send,
-  Settings,
   Sparkles,
   Upload,
 } from 'lucide-react';
@@ -63,13 +62,6 @@ export default function TeacherCourseWorkspacePage() {
           <span className="text-xs font-semibold">教师课程工作区</span>
         </div>
         <div className="flex items-center gap-2">
-          <Link
-            href="/settings"
-            className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-[11px] hover:bg-accent"
-          >
-            <Settings className="size-3" />
-            设置
-          </Link>
           <span className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] text-muted-foreground">
             教师端
           </span>
