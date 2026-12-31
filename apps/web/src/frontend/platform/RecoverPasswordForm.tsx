@@ -6,6 +6,9 @@ import Link from 'next/link';
 import { ApiClientError, apiClient } from '@/frontend/components/apiClient';
 import { AuthLayout } from './AuthLayout';
 
+/**
+ * 原版迁移自 platform/frontend/src/routes/recover-password.tsx
+ */
 export function RecoverPasswordForm() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -66,21 +69,22 @@ export function RecoverPasswordForm() {
 
   return (
     <AuthLayout>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        <div style={{ textAlign: 'center' }}>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>找回密码</h1>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <h1 className="text-2xl font-bold">找回密码</h1>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="grid gap-4">
           {error && <div className="acp-alert acp-alert-error">{error}</div>}
           {message && <div className="acp-alert acp-alert-success">{message}</div>}
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="recover-email">
+          <div className="grid gap-2">
+            <label htmlFor="recover-email" className="text-sm font-medium leading-none">
               邮箱
             </label>
             <input
               id="recover-email"
+              data-testid="email-input"
               type="email"
               className="acp-input"
               placeholder="user@example.com"
@@ -90,11 +94,11 @@ export function RecoverPasswordForm() {
             />
           </div>
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="recover-code">
+          <div className="grid gap-2">
+            <label htmlFor="recover-code" className="text-sm font-medium leading-none">
               验证码
             </label>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div className="flex gap-2">
               <input
                 id="recover-code"
                 type="text"
@@ -107,8 +111,7 @@ export function RecoverPasswordForm() {
               />
               <button
                 type="button"
-                className="acp-btn acp-btn-ghost"
-                style={{ flexShrink: 0, width: 112 }}
+                className="acp-btn acp-btn-ghost w-28 shrink-0 px-2"
                 disabled={sending || cooldown > 0}
                 onClick={handleSendCode}
               >
@@ -117,8 +120,8 @@ export function RecoverPasswordForm() {
             </div>
           </div>
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="recover-password">
+          <div className="grid gap-2">
+            <label htmlFor="recover-password" className="text-sm font-medium leading-none">
               新密码
             </label>
             <input
@@ -133,14 +136,14 @@ export function RecoverPasswordForm() {
             />
           </div>
 
-          <button type="submit" className="acp-btn acp-btn-primary" disabled={submitting}>
+          <button type="submit" disabled={submitting} className="acp-btn acp-btn-primary w-full">
             {submitting ? '提交中…' : '重置密码'}
           </button>
         </div>
 
-        <div style={{ textAlign: 'center', fontSize: '0.875rem' }}>
+        <div className="text-center text-sm">
           想起密码了？{' '}
-          <Link href="/login" className="acp-link">
+          <Link href="/login" className="underline underline-offset-4">
             返回登录
           </Link>
         </div>

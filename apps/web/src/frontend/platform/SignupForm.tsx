@@ -8,6 +8,10 @@ import type { SessionUser } from '@acp/contracts/http';
 import { ApiClientError, apiClient } from '@/frontend/components/apiClient';
 import { AuthLayout } from './AuthLayout';
 
+/**
+ * 原版迁移自 platform/frontend/src/routes/signup.tsx
+ * 仅将 TanStack Router 替换为 Next.js App Router，接口切至 /api/v2/platform/auth/*
+ */
 export function SignupForm() {
   const router = useRouter();
   const [role, setRole] = useState<'teacher' | 'student'>('student');
@@ -76,17 +80,17 @@ export function SignupForm() {
 
   return (
     <AuthLayout>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <div style={{ textAlign: 'center' }}>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>注册账号</h1>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <h1 className="text-2xl font-bold">注册账号</h1>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div className="grid gap-3.5">
           {error && <div className="acp-alert acp-alert-error">{error}</div>}
           {message && <div className="acp-alert acp-alert-success">{message}</div>}
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="signup-role">
+          <div className="grid gap-1.5">
+            <label htmlFor="signup-role" className="text-sm font-medium leading-none">
               身份
             </label>
             <select
@@ -100,8 +104,8 @@ export function SignupForm() {
             </select>
           </div>
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="signup-name">
+          <div className="grid gap-1.5">
+            <label htmlFor="signup-name" className="text-sm font-medium leading-none">
               姓名
             </label>
             <input
@@ -115,8 +119,8 @@ export function SignupForm() {
             />
           </div>
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="signup-email">
+          <div className="grid gap-1.5">
+            <label htmlFor="signup-email" className="text-sm font-medium leading-none">
               邮箱
             </label>
             <input
@@ -130,11 +134,11 @@ export function SignupForm() {
             />
           </div>
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="signup-code">
+          <div className="grid gap-1.5">
+            <label htmlFor="signup-code" className="text-sm font-medium leading-none">
               验证码
             </label>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div className="flex gap-2">
               <input
                 id="signup-code"
                 type="text"
@@ -147,8 +151,7 @@ export function SignupForm() {
               />
               <button
                 type="button"
-                className="acp-btn acp-btn-ghost"
-                style={{ flexShrink: 0, width: 112 }}
+                className="acp-btn acp-btn-ghost w-28 shrink-0 px-2"
                 disabled={sending || cooldown > 0}
                 onClick={handleSendCode}
               >
@@ -157,8 +160,8 @@ export function SignupForm() {
             </div>
           </div>
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="signup-password">
+          <div className="grid gap-1.5">
+            <label htmlFor="signup-password" className="text-sm font-medium leading-none">
               密码
             </label>
             <input
@@ -173,8 +176,8 @@ export function SignupForm() {
             />
           </div>
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="signup-confirm">
+          <div className="grid gap-1.5">
+            <label htmlFor="signup-confirm" className="text-sm font-medium leading-none">
               确认密码
             </label>
             <input
@@ -189,14 +192,14 @@ export function SignupForm() {
             />
           </div>
 
-          <button type="submit" className="acp-btn acp-btn-primary" disabled={submitting}>
+          <button type="submit" disabled={submitting} className="acp-btn acp-btn-primary w-full">
             {submitting ? '注册中…' : '注册'}
           </button>
         </div>
 
-        <div style={{ textAlign: 'center', fontSize: '0.875rem' }}>
+        <div className="text-center text-sm">
           已有账号？{' '}
-          <Link href="/login" className="acp-link">
+          <Link href="/login" className="underline underline-offset-4">
             去登录
           </Link>
         </div>

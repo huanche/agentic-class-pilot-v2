@@ -1,44 +1,42 @@
-import Link from 'next/link';
-import { AuthLayout } from '@/frontend/platform/AuthLayout';
+'use client';
 
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import type { SessionUser } from '@acp/contracts/http';
+import { apiClient } from '@/frontend/components/apiClient';
+
+/**
+ * 根路由自动跳转（1:1 对齐旧项目 routes/_layout.tsx 与 routes/login.tsx 逻辑）
+ * - 未登录 → /login
+ * - 教师 / 管理员 → /teacher/courses
+ * - 学生 → /student/courses
+ */
 export default function HomePage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get<{ user: SessionUser }>('/api/v2/platform/auth/me', {
+        redirectOnUnauthorized: false,
+      })
+      .then((res) => {
+        if (!active) return;
+        const isTeacher = res.user.role === 'teacher' || res.user.role === 'admin';
+        router.replace(isTeacher ? '/teacher/courses' : '/student/courses');
+      })
+      .catch(() => {
+        if (!active) return;
+        router.replace('/login');
+      });
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
   return (
-    <AuthLayout>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', textAlign: 'center' }}>
-        <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>欢迎使用 AI 教育平台</h1>
-          <p style={{ marginTop: '0.5rem', fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
-            请选择登录、注册，或直接预览教师端/学生端外壳。
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <Link href="/login" className="acp-btn acp-btn-primary">
-            登录学习助手
-          </Link>
-          <Link href="/signup" className="acp-btn acp-btn-ghost">
-            注册新账号
-          </Link>
-        </div>
-
-        <div
-          style={{
-            paddingTop: '1rem',
-            borderTop: '1px solid var(--border)',
-            display: 'flex',
-            justifyContent: 'center',
-            gap: '1.25rem',
-            fontSize: '0.85rem',
-          }}
-        >
-          <Link href="/teacher/courses" className="acp-link">
-            教师端预览
-          </Link>
-          <Link href="/student/courses" className="acp-link">
-            学生端预览
-          </Link>
-        </div>
-      </div>
-    </AuthLayout>
+    <div className="flex min-h-svh items-center justify-center bg-background text-sm text-muted-foreground">
+      正在进入 AI 教育平台…
+    </div>
   );
 }

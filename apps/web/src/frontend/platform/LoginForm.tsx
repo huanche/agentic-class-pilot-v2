@@ -8,6 +8,10 @@ import type { SessionUser } from '@acp/contracts/http';
 import { ApiClientError, apiClient } from '@/frontend/components/apiClient';
 import { AuthLayout } from './AuthLayout';
 
+/**
+ * 原版迁移自 platform/frontend/src/routes/login.tsx
+ * 仅将 TanStack Router 替换为 Next.js App Router，接口切至 /api/v2/platform/auth/login
+ */
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -25,8 +29,8 @@ export function LoginForm() {
         { email, password },
         { redirectOnUnauthorized: false },
       );
-      const target = res.user.role === 'teacher' ? '/teacher/courses' : '/student/courses';
-      router.push(target);
+      const isTeacher = res.user.role === 'teacher' || res.user.role === 'admin';
+      router.push(isTeacher ? '/teacher/courses' : '/student/courses');
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : '登录失败，请稍后再试');
     } finally {
@@ -36,57 +40,62 @@ export function LoginForm() {
 
   return (
     <AuthLayout>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        <div style={{ textAlign: 'center' }}>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>登录学习助手</h1>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <h1 className="text-2xl font-bold">登录学习助手</h1>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="grid gap-4">
           {error && <div className="acp-alert acp-alert-error">{error}</div>}
 
-          <div className="acp-field">
-            <label className="acp-label" htmlFor="login-email">
+          <div className="grid gap-2">
+            <label htmlFor="login-email" className="text-sm font-medium leading-none">
               邮箱
             </label>
             <input
               id="login-email"
+              data-testid="email-input"
               type="email"
-              className="acp-input"
               placeholder="user@example.com"
               required
+              className="acp-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
 
-          <div className="acp-field">
-            <div className="acp-label-row">
-              <label className="acp-label" htmlFor="login-password">
+          <div className="grid gap-2">
+            <div className="flex items-center">
+              <label htmlFor="login-password" className="text-sm font-medium leading-none">
                 密码
               </label>
-              <Link href="/recover-password" className="acp-link">
+              <Link
+                href="/recover-password"
+                className="ml-auto text-sm underline-offset-4 hover:underline"
+              >
                 忘记密码？
               </Link>
             </div>
             <input
               id="login-password"
+              data-testid="password-input"
               type="password"
-              className="acp-input"
               placeholder="请输入密码"
               required
+              className="acp-input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
 
-          <button type="submit" className="acp-btn acp-btn-primary" disabled={submitting}>
+          <button type="submit" disabled={submitting} className="acp-btn acp-btn-primary w-full">
             {submitting ? '登录中…' : '登录'}
           </button>
         </div>
 
-        <div style={{ textAlign: 'center', fontSize: '0.875rem' }}>
+        <div className="text-center text-sm">
           还没有账号？{' '}
-          <Link href="/signup" className="acp-link">
+          <Link href="/signup" className="underline underline-offset-4">
             去注册
           </Link>
         </div>
