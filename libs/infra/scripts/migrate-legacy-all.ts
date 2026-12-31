@@ -536,29 +536,43 @@ async function main() {
       }
       console.log(`[knowledge_mastery] 源 ${kmRes.rowCount} / 新插入 ${kmIns}`);
 
-      // learning_events + playback_progress
-      const evRes = await legacy.query(
-        `SELECT id, session_key, event_type, event_id, payload, created_at FROM student.learning_events`,
-      );
+      // learning_events（按 id 分页 200 行 + 透传 payload::text，避免 1.1 GB 未压缩 JSON 触发容器 OOM）
+      let lastEventId = 0;
+      let evTotal = 0;
       let evIns = 0;
-      for (const r of evRes.rows) {
-        const sid = sessionKeyToUuid.get(String(r.session_key));
-        if (!sid) continue;
-        const eventId = r.event_id ? String(r.event_id) : `legacy_ev_${r.id}`;
-        const res = await target.query(
-          `INSERT INTO education.learning_events (id, session_id, event_type, event_id, payload, created_at)
-           VALUES ($1,$2,$3,$4,$5::jsonb,$6)
-           ON CONFLICT (session_id, event_type, event_id) WHERE event_id IS NOT NULL DO NOTHING`,
-          [
-            deterministicUuid('event', `${sid}:${r.event_type}:${eventId}`),
-            sid,
-            String(r.event_type),
-            eventId,
-            JSON.stringify(r.payload ?? {}),
-            toDate(r.created_at),
-          ],
+      const EVENT_PAGE_SIZE = 200;
+      while (true) {
+        const evRes = await legacy.query(
+          `SELECT id, session_key, event_type, event_id, payload::text AS payload_text, created_at
+           FROM student.learning_events
+           WHERE id > $1
+           ORDER BY id ASC
+           LIMIT $2`,
+          [lastEventId, EVENT_PAGE_SIZE],
         );
-        evIns += res.rowCount ?? 0;
+        if (evRes.rows.length === 0) break;
+        for (const r of evRes.rows) {
+          lastEventId = Number(r.id);
+          evTotal++;
+          const sid = sessionKeyToUuid.get(String(r.session_key));
+          if (!sid) continue;
+          const eventId = r.event_id ? String(r.event_id) : `legacy_ev_${r.id}`;
+          const res = await target.query(
+            `INSERT INTO education.learning_events (id, session_id, event_type, event_id, payload, created_at)
+             VALUES ($1,$2,$3,$4,$5::jsonb,$6)
+             ON CONFLICT (session_id, event_type, event_id) WHERE event_id IS NOT NULL DO NOTHING`,
+            [
+              deterministicUuid('event', `${sid}:${r.event_type}:${eventId}`),
+              sid,
+              String(r.event_type),
+              eventId,
+              r.payload_text ?? '{}',
+              toDate(r.created_at),
+            ],
+          );
+          evIns += res.rowCount ?? 0;
+        }
+        if (evRes.rows.length < EVENT_PAGE_SIZE) break;
       }
       const pbRes = await legacy.query(
         `SELECT session_key, classroom_id, scene_id, segment_id, completed_at FROM student.playback_progress`,
@@ -586,7 +600,7 @@ async function main() {
         );
         pbIns += res.rowCount ?? 0;
       }
-      console.log(`[learning_events] 事件 ${evRes.rowCount}→${evIns} | playback_progress ${pbRes.rowCount}→${pbIns}`);
+      console.log(`[learning_events] 事件 ${evTotal}→${evIns} | playback_progress ${pbRes.rowCount}→${pbIns}`);
 
       // student_reports
       const rpRes = await legacy.query(
