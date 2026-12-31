@@ -46,7 +46,7 @@ jobs:
             cd /opt/agentic-class-pilot-v2
             git fetch origin main
             git reset --hard origin/main
-            docker compose -f deploy/docker-compose.v2.yml up -d --build
-            docker compose -f deploy/docker-compose.v2.yml ps
+            sudo docker compose -f deploy/docker-compose.v2.yml up -d --build
+            sudo docker compose -f deploy/docker-compose.v2.yml ps
             curl -sf http://127.0.0.1:8089/ >/dev/null
             echo "acpv2 deploy succeeded."
